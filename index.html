@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#3B6D11">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="FarmStand">
+  <meta name="description" content="Farmers market vendor app — POS, inventory, customers & analytics">
+  <title>FarmStand</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.0.0/tabler-icons.min.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ── Header ── -->
+  <header class="header">
+    <div class="header-left">
+      <div class="logo">🌱</div>
+      <div>
+        <div class="header-title">FarmStand</div>
+        <div class="header-sub" id="farm-name">My Farm</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="header-date" id="header-date"></div>
+      <button class="icon-btn" onclick="openSettings()" aria-label="Settings">
+        <i class="ti ti-settings" aria-hidden="true"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- ── Main content ── -->
+  <main class="content">
+
+    <!-- ══════════ POS SCREEN ══════════ -->
+    <section class="screen active" id="screen-pos">
+      <div class="pos-grid" id="pos-grid"></div>
+      <div class="cart">
+        <div class="cart-header">
+          <div class="cart-title"><i class="ti ti-shopping-cart" aria-hidden="true"></i> Current order</div>
+          <button class="cart-clear" onclick="clearCart()">Clear</button>
+        </div>
+        <div id="cart-items"></div>
+        <div class="cart-total-row" id="cart-total-row" style="display:none">
+          <span class="cart-total-label">Total</span>
+          <span class="cart-total-val" id="cart-total-val"></span>
+        </div>
+        <button class="checkout-btn" id="checkout-btn" disabled onclick="doCheckout()">
+          <i class="ti ti-cash" aria-hidden="true"></i> Charge
+        </button>
+      </div>
+    </section>
+
+    <!-- ══════════ INVENTORY SCREEN ══════════ -->
+    <section class="screen" id="screen-inv">
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-label">Products</div>
+          <div class="metric-value" id="inv-count">–</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Low stock</div>
+          <div class="metric-value coral" id="inv-low">–</div>
+        </div>
+      </div>
+      <div class="section-hd">
+        <h2>Products</h2>
+        <button class="text-btn" onclick="openAddProduct()"><i class="ti ti-plus"></i> Add product</button>
+      </div>
+      <div class="search-row">
+        <div class="search-wrap">
+          <i class="ti ti-search search-icon" aria-hidden="true"></i>
+          <input class="search-input" id="inv-search" placeholder="Search…" oninput="renderInv()" type="search">
+        </div>
+        <select class="filter-sel" id="inv-cat" onchange="renderInv()">
+          <option value="all">All</option>
+        </select>
+      </div>
+      <div class="card" id="inv-list"></div>
+    </section>
+
+    <!-- ══════════ CUSTOMERS SCREEN ══════════ -->
+    <section class="screen" id="screen-cust">
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-label">Customers</div>
+          <div class="metric-value" id="cust-count">–</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Rewards ready</div>
+          <div class="metric-value green" id="cust-rewards">–</div>
+        </div>
+      </div>
+      <div class="section-hd">
+        <h2>Loyalty cards</h2>
+        <button class="text-btn" onclick="openAddCustomer()"><i class="ti ti-plus"></i> Add customer</button>
+      </div>
+      <div class="search-row">
+        <div class="search-wrap">
+          <i class="ti ti-search search-icon" aria-hidden="true"></i>
+          <input class="search-input" id="cust-search" placeholder="Search…" oninput="renderCustomers()" type="search">
+        </div>
+      </div>
+      <div class="card" id="cust-list"></div>
+    </section>
+
+    <!-- ══════════ ANALYTICS SCREEN ══════════ -->
+    <section class="screen" id="screen-analytics">
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-label">Today's sales</div>
+          <div class="metric-value green" id="analytics-today">$0</div>
+          <div class="metric-sub" id="analytics-txns-sub">0 transactions</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Transactions</div>
+          <div class="metric-value" id="analytics-txns">0</div>
+        </div>
+      </div>
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-label">This week</div>
+          <div class="metric-value" id="analytics-week">$0</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Avg sale</div>
+          <div class="metric-value" id="analytics-avg">$0</div>
+        </div>
+      </div>
+
+      <div class="section-hd"><h2>Sales this week</h2></div>
+      <div class="card" style="padding:14px">
+        <div id="weekly-chart"></div>
+      </div>
+
+      <div class="section-hd"><h2>Top products</h2></div>
+      <div class="card" id="top-products"></div>
+
+      <div class="section-hd" style="margin-top:14px">
+        <h2>Recent sales</h2>
+        <button class="text-btn" onclick="exportCSV()"><i class="ti ti-download"></i> Export CSV</button>
+      </div>
+      <div class="card" id="recent-txns"></div>
+    </section>
+
+  </main>
+
+  <!-- ── Bottom Nav ── -->
+  <nav class="nav" role="navigation" aria-label="Main menu">
+    <button class="nav-btn active" id="nav-pos" onclick="switchTab('pos')" aria-label="POS">
+      <i class="ti ti-cash-register" aria-hidden="true"></i>POS
+    </button>
+    <button class="nav-btn" id="nav-inv" onclick="switchTab('inv')" aria-label="Inventory">
+      <i class="ti ti-box" aria-hidden="true"></i>Inventory
+    </button>
+    <button class="nav-btn" id="nav-cust" onclick="switchTab('cust')" aria-label="Customers">
+      <i class="ti ti-users" aria-hidden="true"></i>Customers
+    </button>
+    <button class="nav-btn" id="nav-analytics" onclick="switchTab('analytics')" aria-label="Analytics">
+      <i class="ti ti-chart-bar" aria-hidden="true"></i>Analytics
+    </button>
+  </nav>
+
+</div><!-- /.app -->
+
+
+<!-- ════════════════════ MODALS ═════════════════════════ -->
+
+<!-- Receipt modal -->
+<div class="modal-overlay" id="modal-receipt">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="receipt-title">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <span class="modal-title" id="receipt-title">Sale complete</span>
+      <button class="modal-close" onclick="closeModal('modal-receipt')" aria-label="Close"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="receipt-hero">
+        <div class="receipt-check"><i class="ti ti-check" aria-hidden="true"></i></div>
+        <div class="receipt-amount" id="receipt-amount">$0.00</div>
+        <div class="receipt-txn" id="receipt-txn"></div>
+      </div>
+      <hr class="receipt-divider">
+      <div id="receipt-items"></div>
+      <div class="receipt-time" id="receipt-time"></div>
+      <hr class="receipt-divider">
+      <button class="btn-primary" onclick="closeReceipt()">New order</button>
+    </div>
+  </div>
+</div>
+
+<!-- Product modal -->
+<div class="modal-overlay" id="modal-product">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <span class="modal-title" id="product-modal-title">Add product</span>
+      <button class="modal-close" onclick="closeModal('modal-product')" aria-label="Close"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Emoji</label>
+          <input class="form-input" id="prod-emoji" type="text" maxlength="2" placeholder="🌱">
+        </div>
+        <div class="form-group" style="flex:3">
+          <label class="form-label">Product name *</label>
+          <input class="form-input" id="prod-name" type="text" placeholder="e.g. Heirloom tomatoes">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Price ($) *</label>
+          <input class="form-input" id="prod-price" type="number" step="0.01" min="0" placeholder="0.00">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Unit</label>
+          <select class="form-select" id="prod-unit">
+            <option>lb</option><option>kg</option><option>oz</option>
+            <option>bunch</option><option>ear</option><option>pint</option>
+            <option>quart</option><option>jar</option><option>bag</option>
+            <option>dozen</option><option>each</option><option>unit</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Current stock *</label>
+          <input class="form-input" id="prod-stock" type="number" min="0" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Max stock</label>
+          <input class="form-input" id="prod-maxstock" type="number" min="1" placeholder="auto">
+          <div class="form-hint">For stock bar</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <select class="form-select" id="prod-category">
+          <option>Vegetables</option><option>Fruit</option><option>Herbs</option>
+          <option>Flowers</option><option>Dairy & Eggs</option><option>Pantry</option>
+          <option>Baked goods</option><option>Drinks</option><option>Other</option>
+        </select>
+      </div>
+      <button class="btn-primary" onclick="saveProduct()">Save product</button>
+      <button class="btn-danger" id="prod-delete-btn" onclick="deleteProduct()" style="display:none">Delete product</button>
+    </div>
+  </div>
+</div>
+
+<!-- Customer modal -->
+<div class="modal-overlay" id="modal-customer">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <span class="modal-title" id="cust-modal-title">Add customer</span>
+      <button class="modal-close" onclick="closeModal('modal-customer')" aria-label="Close"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Name *</label>
+        <input class="form-input" id="cust-name-inp" type="text" placeholder="e.g. Maria S.">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Phone (optional)</label>
+        <input class="form-input" id="cust-phone" type="tel" placeholder="+1 (555) 000-0000">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Loyalty stamps (0–10)</label>
+        <input class="form-input" id="cust-stamps-inp" type="number" min="0" max="10" value="0">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notes</label>
+        <textarea class="form-textarea" id="cust-notes" placeholder="Any notes about this customer…"></textarea>
+      </div>
+      <button class="btn-primary" onclick="saveCustomer()">Save customer</button>
+      <button class="btn-danger" id="cust-delete-btn" onclick="deleteCustomer()" style="display:none">Remove customer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings modal -->
+<div class="modal-overlay" id="modal-settings">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <span class="modal-title">Settings</span>
+      <button class="modal-close" onclick="closeModal('modal-settings')" aria-label="Close"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Farm / stall name</label>
+        <input class="form-input" id="settings-farm-name" type="text" placeholder="My Farm">
+      </div>
+      <button class="btn-primary" onclick="saveSettings()">Save settings</button>
+      <div style="margin-top:20px;padding-top:16px;border-top:0.5px solid var(--border)">
+        <div style="font-size:13px;font-weight:500;margin-bottom:8px">Data</div>
+        <button class="btn-secondary" onclick="exportCSV();closeModal('modal-settings')">
+          <i class="ti ti-download"></i> Export sales as CSV
+        </button>
+      </div>
+      <div style="margin-top:20px;padding-top:16px;border-top:0.5px solid var(--border)">
+        <div style="font-size:12px;color:var(--text3);text-align:center">
+          FarmStand v1.0 · Works offline · Data saved locally on this device
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- Scripts -->
+<script src="js/db.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
